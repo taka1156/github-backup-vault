@@ -12,8 +12,6 @@ Each backup zip (`github-backup-YYYYMMDD-HHMMSS.zip`) contains one bare mirror p
 rclone copyto R2:<bucket>/github-backup/github-backup-20261011-180000.zip ./backup.zip
 ```
 
-**Google Drive**: download from the browser.
-
 Extract everything, or only the repository you need:
 
 ```bash

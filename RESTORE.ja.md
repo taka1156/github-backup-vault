@@ -12,8 +12,6 @@
 rclone copyto R2:<バケット名>/github-backup/github-backup-20261011-180000.zip ./backup.zip
 ```
 
-**Googleドライブ**: ブラウザからダウンロードします。
-
 すべて展開するか、必要なリポジトリだけ展開します。
 
 ```bash
