@@ -42,6 +42,8 @@ your-org/another-repo
 https://github.com/your-name/third-repo   # URL形式でも書けます
 ```
 
+リポジトリの後ろに `# hide` と書くと、[プロフィールのREADME](https://github.com/taka1156/taka1156)の一覧に載りません（バックアップはされます）。`#` の見出しは、そのまま一覧の分類名になります。
+
 ### 3. GitHubのトークンを作る
 
 一覧にある全リポジトリを読めるPersonal Access Tokenを作ります。

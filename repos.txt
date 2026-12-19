@@ -1,5 +1,5 @@
 # sites
-taka1156/taka1156
+taka1156/taka1156 # hide
 taka1156/webspaces
 taka1156/nuxt-portfolio
 taka1156/teapot
@@ -7,7 +7,7 @@ taka1156/teapot
 # writing & publishing
 taka1156/brite
 taka1156/brite-template
-taka1156/cms
+taka1156/cms # hide
 taka1156/zenn-writing-environment
 taka1156/ogp-card
 taka1156/doc2epub
@@ -46,4 +46,4 @@ taka1156/github-backup-vault
 
 # learning
 taka1156/ansible-practice
-taka1156/p5.js-learning
+taka1156/p5.js-learning # hide

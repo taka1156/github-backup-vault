@@ -42,6 +42,8 @@ your-org/another-repo
 https://github.com/your-name/third-repo   # URLs also work
 ```
 
+`# hide` after a repository leaves it out of the list on my [profile README](https://github.com/taka1156/taka1156). It is still backed up. The `#` headings become the section titles there.
+
 ### 3. Create a GitHub token
 
 Create a Personal Access Token that can read every repository in the list.
