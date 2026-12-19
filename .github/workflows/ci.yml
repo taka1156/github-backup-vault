@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: "0 18 1,15 * *" # The 1st and 15th of every month at 18:00 UTC (03:00 on the 2nd and 16th in JST)
   workflow_dispatch:
-    inputs:
-      destination:
-        description: "アップロード先"
-        type: choice
-        default: r2
-        options: [both, r2, gdrive]
 
 env:
   REPO_LIST_FILE: repos.txt # One line per repository (owner/repo). # Everything after this is a comment.
@@ -100,7 +94,6 @@ jobs:
           rclone version
 
       - name: Upload to Cloudflare R2
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.destination != 'gdrive' }}
         env:
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
@@ -114,22 +107,6 @@ jobs:
           rclone copyto "$MANIFEST" "R2:${R2_BUCKET}/github-backup/$(basename "$MANIFEST")" -v
           if [ "$RETENTION_DAYS" != "0" ]; then
             rclone delete "R2:${R2_BUCKET}/github-backup" --min-age "${RETENTION_DAYS}d" -v
-          fi
-
-      - name: Upload to Google Drive
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.destination != 'r2' }}
-        env:
-          RCLONE_CONFIG_GDRIVE_TYPE: drive
-          RCLONE_CONFIG_GDRIVE_SCOPE: drive
-          RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
-          # Folder ID within the shared drive (or drive ID if the folder is directly under the shared drive)
-          RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-          RCLONE_CONFIG_GDRIVE_TEAM_DRIVE: ${{ secrets.GDRIVE_SHARED_DRIVE_ID }}
-        run: |
-          rclone copyto "$ARCHIVE" "GDRIVE:$(basename "$ARCHIVE")" -v
-          rclone copyto "$MANIFEST" "GDRIVE:$(basename "$MANIFEST")" -v
-          if [ "$RETENTION_DAYS" != "0" ]; then
-            rclone delete "GDRIVE:" --min-age "${RETENTION_DAYS}d" --include "github-backup-*" -v
           fi
 
       - name: Fail if some repositories could not be backed up

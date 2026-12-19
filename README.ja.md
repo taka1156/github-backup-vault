@@ -2,9 +2,9 @@
 
 [English Version](README.md)
 
-GitHubリポジトリを月2回自動でバックアップし、Cloudflare R2 と Google ドライブに保存します。
+GitHubリポジトリを月2回自動でバックアップし、Cloudflare R2 に保存します。
 
-`repos.txt` に書いたリポジトリ一覧を GitHub Actions が読み込み、全てミラークローンして1つのzipにまとめ、サイズ情報のCSVと一緒にR2とGoogleドライブへアップロードします。
+`repos.txt` に書いたリポジトリ一覧を GitHub Actions が読み込み、全てミラークローンして1つのzipにまとめ、サイズ情報のCSVと一緒にR2へアップロードします。
 
 ## 仕組み
 
@@ -12,8 +12,8 @@ GitHubリポジトリを月2回自動でバックアップし、Cloudflare R2 �
 2. 各リポジトリを `git clone --mirror` で取得します（全ブランチ・タグを含みます）。
 3. `github-backup-YYYYMMDD-HHMMSS.zip` にまとめます。
 4. サイズ、ブランチ数、タグ数、コミット数、最終コミット日時を、ログ・ジョブサマリー・`github-backup-YYYYMMDD-HHMMSS-manifest.csv` に出力します。
-5. [rclone](https://rclone.org/) で、zipとCSVをR2、Googleドライブにアップロードします。
-6. 保持期間（`RETENTION_DAYS`、デフォルト30日）より古いバックアップを、送信先から削除します。
+5. [rclone](https://rclone.org/) で、zipとCSVをR2にアップロードします。
+6. 保持期間（`RETENTION_DAYS`、デフォルト30日）より古いバックアップを、R2から削除します。
 7. 一部のリポジトリのクローンに失敗しても、残りはバックアップされ、最後にワークフローが失敗扱いになります。
 
 スケジュールは、毎月1日と15日の18:00 UTC（日本時間では2日と16日の午前2〜3時）です。手動実行もできます。
@@ -25,7 +25,7 @@ GitHubリポジトリを月2回自動でバックアップし、Cloudflare R2 �
 新しくリポジトリを作り、次のファイルを置きます。
 
 ```
-.github/workflows/backup-repos.yml
+.github/workflows/ci.yml
 repos.txt
 ```
 
@@ -51,11 +51,7 @@ https://github.com/your-name/third-repo   # URL形式でも書けます
 
 作ったトークンは `GH_BACKUP_TOKEN` シークレットに保存します。
 
-### 4. 送信先を用意する
-
-片方だけでも、両方でも使えます。片方しか設定しない場合は、「手動で実行する」の手順で送信先を選んで実行してください。
-
-#### Cloudflare R2
+### 4. Cloudflare R2を用意する
 
 1. Cloudflareのダッシュボードでバケットを作ります（R2 → Create bucket）。
 2. R2 → Manage R2 API Tokens で、そのバケットに **Object Read & Write** 権限のトークンを作ります。
@@ -63,35 +59,21 @@ https://github.com/your-name/third-repo   # URL形式でも書けます
 
 バックアップはバケット内の `github-backup/` に保存されます。
 
-#### Googleドライブ
-
-1. Google Cloudでプロジェクトを作り、**Google Drive API** を有効にします。
-2. **サービスアカウント**を作り、JSONキーをダウンロードします。
-3. **共有ドライブ**内にフォルダを作り（またはマイドライブのフォルダでも可）、サービスアカウントのメールアドレスを編集者として共有します。
-4. フォルダのURL（`.../folders/<FOLDER_ID>`）からフォルダIDを控えます。
-
-> サービスアカウント自体にはストレージ容量がないため、共有ドライブを使うのが確実です。マイドライブだけを使う場合は、アップロードに失敗することがあります。その場合は、rcloneの設定をOAuth方式に変更してください。
-
 ### 5. シークレットを登録する
 
 Settings → Secrets and variables → Actions → New repository secret で登録します。
 
-| シークレット名 | 必要になる場面 | 内容 |
-|---|---|---|
-| `GH_BACKUP_TOKEN` | 常に必要 | 一覧の全リポジトリを読めるGitHubのPAT |
-| `R2_ACCOUNT_ID` | R2 | CloudflareのアカウントID |
-| `R2_ACCESS_KEY_ID` | R2 | R2のAPIトークンのアクセスキーID |
-| `R2_SECRET_ACCESS_KEY` | R2 | R2のAPIトークンのシークレットアクセスキー |
-| `R2_BUCKET` | R2 | バケット名 |
-| `GDRIVE_SERVICE_ACCOUNT_JSON` | Googleドライブ | サービスアカウントのJSONキーの中身すべて |
-| `GDRIVE_FOLDER_ID` | Googleドライブ | 送信先フォルダのID |
-| `GDRIVE_SHARED_DRIVE_ID` | Googleドライブ（共有ドライブのみ） | 共有ドライブのID。通常のフォルダなら空のままにします |
+| シークレット名 | 内容 |
+|---|---|
+| `GH_BACKUP_TOKEN` | 一覧の全リポジトリを読めるGitHubのPAT |
+| `R2_ACCOUNT_ID` | CloudflareのアカウントID |
+| `R2_ACCESS_KEY_ID` | R2のAPIトークンのアクセスキーID |
+| `R2_SECRET_ACCESS_KEY` | R2のAPIトークンのシークレットアクセスキー |
+| `R2_BUCKET` | バケット名 |
 
 ### 6. 手動で実行する
 
-Actions → **Backup repositories** → **Run workflow** を開き、送信先（`both` / `r2` / `gdrive`）を選びます。
-
-スケジュール実行は常に `both` で動くため、定期実行を成功させるには両方のシークレットが必要です。片方だけ使う場合は、ワークフローから使わないほうのアップロード処理を削除してください。
+Actions → **Backup repositories** → **Run workflow** から実行します。手動実行でもスケジュール実行でも、R2にアップロードされます。
 
 ### 7. 結果を確認する
 
@@ -115,7 +97,7 @@ git push --mirror https://github.com/you/new-repo.git
 
 ## 設定
 
-`.github/workflows/backup-repos.yml` の先頭にある `env:` を編集します。
+`.github/workflows/ci.yml` の先頭にある `env:` を編集します。
 
 | 変数 | デフォルト | 内容 |
 |---|---|---|
@@ -130,5 +112,5 @@ git push --mirror https://github.com/you/new-repo.git
 
 ## 注意
 
-- zipが送信先の容量に収まるか確認してください。ランナーのディスクにも限りがあります（標準ランナーで空き約14GB）。
+- zipがR2の容量に収まるか確認してください。ランナーのディスクにも限りがあります（標準ランナーで空き約14GB）。
 - R2の古いバックアップの削除は、`github-backup/` 内の `RETENTION_DAYS` より古いファイルをすべて消します。関係のないファイルを置かないでください。
